@@ -255,6 +255,14 @@ Exports (owner only, completed analyses): `/analyses/{id}/export/csv/` and `/ana
 
 ## Testing
 
+Full suite in Docker (isolated test database; does not read `.env`):
+
+```bash
+docker compose --env-file .env.test -f docker-compose.yml -f docker-compose.test.yml run --rm test
+```
+
+Without Docker (needs `requirements-dev.txt` installed; uses the mock engine by default):
+
 ```bash
 coverage run manage.py test tests --verbosity 2   # Django suite (includes the real-engine tests)
 coverage report                                  # fails below 70%
