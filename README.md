@@ -92,15 +92,15 @@ The Django side depends on one contract, `AnalysisService.run(repo_url_or_path) 
       "metrics": {"loc": "...", "cc_mean": "...", "cc_max": "...", "n_functions": "...", "mi": "...",
                   "n_commits": "...", "churn": "...", "churn_rel": "...", "n_authors": "...",
                   "age_days": "...", "n_fixes": "..."},
-      "score": 0.6265,
+      "score": 0.8155,
       "level": "ELEVE",
-      "explanation": [["n_commits", 0.3644], ["loc", 0.1811], ["n_fixes", 0.1145]]
+      "explanation": [["n_authors", 0.3332], ["n_commits", 0.1239], ["age_days", -0.0668]]
     }
   ]
 }
 ```
 
-The example above is an abbreviated real result for `pallets/flask` (metrics elided). The full output was validated against the contract.
+The example above is an abbreviated real result for `pallets/flask` (metrics elided; the explanation shows a negative value, which lowers the risk). The full output was validated against the contract.
 
 - `score` is the calibrated probability from the model (rounded to 4 decimals).
 - `level` is `ELEVE` at or above the model's F1-optimal threshold, `MOYEN` at half of it or above, otherwise `FAIBLE`. The Django contract uses the same three names.
@@ -149,10 +149,10 @@ pip install -r requirements-dev.txt
 
 ## Model and checkpoint requirements
 
-- The model is **committed** at `ml_models/best_model.joblib` (about 15 KB) with `ml_models/metrics.json` (training results). It was trained on five Python repositories (click, flask, jinja, requests, werkzeug). The file is a serialised scikit-learn object, so **load it only with the library versions pinned in `requirements.txt`** (scikit-learn 1.7.2, numpy 2.2.6, xgboost 3.2.0, shap 0.49.1, joblib 1.6.0).
+- The model is **committed** at `ml_models/best_model.joblib` (about 15 KB) with `ml_models/metrics.json` and `ml_models/model_comparison.md`. The selected model is logistic regression, trained on 4,010 file-level rows from nine Python repositories (click, flask, httpx, itsdangerous, jinja, requests, rich, scrapy, werkzeug) with a 365-day bug-fix horizon. Held-out test results: F1 0.676, ROC-AUC 0.796; the level threshold is 0.1446. The file is a serialised scikit-learn object, so **load it only with the library versions pinned in `requirements.txt`** (scikit-learn 1.7.2, numpy 2.2.6, xgboost 3.2.0, shap 0.49.1, joblib 1.6.0).
 - Path override: `BUG_PREDICTOR_MODEL=/path/to/model.joblib`.
-- Retraining is not needed to run the application. The engine's training script is `scripts/train.py` (it needs local clones under `data/repos/`); it is not part of the web workflow.
-- Speed: one analysis of `pallets/flask` (5,566 commits, 83 files) took about 19 seconds wall-clock on the development machine, including the clone. No GPU is used. Memory use was not measured.
+- Retraining is not needed to run the application. The engine's final training script is `scripts/train_final.py` (it reads dataset parts that `scripts/build_dataset.py` builds from local clones); it is not part of the web workflow.
+- Speed: one analysis of `pallets/flask` (5,566 commits, 83 files) took about 16 seconds wall-clock on the development machine, including the clone. No GPU is used. Memory use was not measured.
 
 ## Environment variables
 
@@ -286,7 +286,7 @@ CI does not run the real engine on the public internet; the real-engine tests us
 - **Public repositories only.** Private repositories cannot be cloned (no credentials are accepted, by design).
 - **Every analysis clones from scratch.** Repeated analyses of the same large repository are slower than they could be.
 - **Level names are a contract.** `FAIBLE`, `MOYEN`, `ELEVE` are used by both sides; a change in the engine must be agreed with the Django side.
-- **The model is a snapshot.** Predictions reflect the five training repositories. They are estimates of risk, not proof of bugs.
+- **The model is a snapshot.** Predictions reflect the nine training repositories. They are estimates of risk, not proof of bugs.
 - **Web UI and API are not rate-limited.** Each analysis costs about 20 seconds of CPU on the worker.
 - **Local paths are not exposed.** `Project.local_path` exists in the database but no user interface or API uses it.
 - CDN assets (Bootstrap, Chart.js) load without Subresource Integrity hashes.
