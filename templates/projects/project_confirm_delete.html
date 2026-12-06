@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Delete project{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm border-danger"><div class="card-body p-4">
+      <h1 class="h4">Delete “{{ object.name }}”?</h1>
+      <p class="text-muted">This also deletes all of its analyses, metrics and predictions. This cannot be undone.</p>
+      <form method="post">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Delete project</button>
+        <a class="btn btn-outline-secondary" href="{% url 'project_detail' object.pk %}">Cancel</a>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

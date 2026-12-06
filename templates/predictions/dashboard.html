@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Dashboard</h1>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg">
+    <div class="card stat-card shadow-sm h-100"><div class="card-body">
+      <div class="stat-label">Projects</div><div class="stat-value">{{ total_projects }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="card stat-card shadow-sm h-100"><div class="card-body">
+      <div class="stat-label">Analyses</div><div class="stat-value">{{ total_analyses }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="card stat-card shadow-sm h-100"><div class="card-body">
+      <div class="stat-label">Analysed files</div><div class="stat-value">{{ total_files }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="card stat-card shadow-sm h-100 border-danger"><div class="card-body">
+      <div class="stat-label text-danger">High-risk files</div><div class="stat-value text-danger">{{ high_risk_files }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h5">Risk distribution</h2>
+      <div class="chart-box"><canvas id="riskChart" aria-label="Risk distribution" role="img"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h5">Analysis status</h2>
+      <div class="chart-box"><canvas id="statusChart" aria-label="Analysis status" role="img"></canvas></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h5">Recent analyses</h2>
+      {% if recent_analyses %}
+      <ul class="list-group list-group-flush">
+        {% for analysis in recent_analyses %}
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <a href="{% url 'analysis_detail' analysis.pk %}">{{ analysis.project.name }} · #{{ analysis.pk }}</a>
+            <span class="badge text-bg-{{ analysis.status_badge_class }}">{{ analysis.get_status_display }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="text-muted mb-0">No analyses yet. <a href="{% url 'project_create' %}">Create a project</a>.</p>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h5">Most dangerous files</h2>
+      {% if dangerous_files %}
+      <ul class="list-group list-group-flush">
+        {% for prediction in dangerous_files %}
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <a href="{% url 'file_detail' prediction.source_file.analysis.pk prediction.source_file.pk %}" class="text-truncate me-2">{{ prediction.source_file.path }}</a>
+            <span class="badge text-bg-{{ prediction.badge_class }}">{{ prediction.score|floatformat:2 }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="text-muted mb-0">Risk rankings appear once an analysis completes.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ risk_counts|json_script:"risk-data" }}
+{{ status_totals|json_script:"status-data" }}
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+  initRiskChart(JSON.parse(document.getElementById('risk-data').textContent), 'riskChart');
+  initStatusChart(JSON.parse(document.getElementById('status-data').textContent), 'statusChart');
+</script>
+{% endblock %}

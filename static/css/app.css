@@ -1,0 +1,31 @@
+:root {
+  --bp-risk-high: #dc3545;
+  --bp-risk-medium: #e6a700;
+  --bp-risk-low: #198754;
+}
+
+body { background: #f5f7fa; }
+
+.app-navbar { background: linear-gradient(90deg, #1f3a5f, #2d5b8a); }
+
+.hero {
+  background: linear-gradient(135deg, #eaf2fb, #ffffff);
+  border: 1px solid #dde7f3;
+}
+
+.feature-card { border: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+
+.stat-card { border: 0; }
+.stat-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: #6c757d; }
+.stat-value { font-size: 1.9rem; font-weight: 700; line-height: 1.2; }
+
+.chart-box { position: relative; min-height: 240px; }
+
+.risk-progress { height: 6px; margin-bottom: 2px; }
+
+.table td, .table th { white-space: nowrap; }
+.table td.text-break, .table td a.text-break { white-space: normal; }
+
+@media (max-width: 575.98px) {
+  .stat-value { font-size: 1.5rem; }
+}

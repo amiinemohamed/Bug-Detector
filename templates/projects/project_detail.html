@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ object.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">{{ object.name }}</h1>
+    <a href="{{ object.repository_url }}" rel="noopener" target="_blank" class="small">{{ object.repository_url }}</a>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <form method="post" action="{% url 'project_analyze' object.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">Run analysis</button>
+    </form>
+    <a class="btn btn-outline-secondary" href="{% url 'project_update' object.pk %}">Edit</a>
+    <a class="btn btn-outline-danger" href="{% url 'project_delete' object.pk %}">Delete</a>
+  </div>
+</div>
+
+{% if object.description %}<p class="text-muted">{{ object.description }}</p>{% endif %}
+
+<h2 class="h5 mt-4">Analyses</h2>
+{% if analyses %}
+<div class="card shadow-sm"><div class="table-responsive">
+  <table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>#</th><th>Status</th><th>Files</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+    {% for analysis in analyses %}
+      <tr>
+        <td>{{ analysis.pk }}</td>
+        <td><span class="badge text-bg-{{ analysis.status_badge_class }}">{{ analysis.get_status_display }}</span></td>
+        <td>{{ analysis.n_files|default_if_none:"–" }}</td>
+        <td>{{ analysis.created_at|date:"Y-m-d H:i" }}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'analysis_detail' analysis.pk %}">View</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% else %}
+<p class="text-muted">No analyses yet. Click “Run analysis” to start one.</p>
+{% endif %}
+{% endblock %}

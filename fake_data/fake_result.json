@@ -1,0 +1,52 @@
+{
+  "n_commits": 1234,
+  "n_files": 2,
+  "files": [
+    {
+      "path": "flask/app.py",
+      "metrics": {
+        "loc": 1500,
+        "cc_mean": 3.2,
+        "cc_max": 31,
+        "n_functions": 60,
+        "mi": 42.0,
+        "n_commits": 42,
+        "churn": 3100,
+        "churn_rel": 2.07,
+        "n_authors": 9,
+        "age_days": 2900,
+        "n_fixes": 7
+      },
+      "score": 0.83,
+      "level": "ELEVE",
+      "explanation": [
+        ["n_commits", 0.21],
+        ["n_fixes", 0.15],
+        ["cc_max", 0.08]
+      ]
+    },
+    {
+      "path": "src/utils/parser.py",
+      "metrics": {
+        "loc": 320,
+        "cc_mean": 2.1,
+        "cc_max": 12,
+        "n_functions": 14,
+        "mi": 61.5,
+        "n_commits": 9,
+        "churn": 410,
+        "churn_rel": 1.28,
+        "n_authors": 3,
+        "age_days": 1450,
+        "n_fixes": 1
+      },
+      "score": 0.27,
+      "level": "FAIBLE",
+      "explanation": [
+        ["churn_rel", 0.06],
+        ["n_authors", 0.04],
+        ["mi", -0.02]
+      ]
+    }
+  ]
+}

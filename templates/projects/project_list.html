@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <h1 class="h3 mb-0">Projects</h1>
+  <a class="btn btn-primary" href="{% url 'project_create' %}">New project</a>
+</div>
+
+{% if projects %}
+<div class="card shadow-sm"><div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Name</th><th>Repository</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+    {% for project in projects %}
+      <tr>
+        <td><a href="{% url 'project_detail' project.pk %}" class="fw-semibold">{{ project.name }}</a></td>
+        <td class="text-truncate" style="max-width: 320px;"><a href="{{ project.repository_url }}" rel="noopener" target="_blank">{{ project.repository_url }}</a></td>
+        <td>{{ project.created_at|date:"Y-m-d" }}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'project_detail' project.pk %}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% include "partials/pagination.html" with page_obj=page_obj %}
+{% else %}
+<div class="text-center text-muted py-5 card shadow-sm">
+  <p class="mb-3">You have no projects yet.</p>
+  <a class="btn btn-primary" href="{% url 'project_create' %}">Create your first project</a>
+</div>
+{% endif %}
+{% endblock %}

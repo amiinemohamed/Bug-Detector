@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Predict risky files{% endblock %}
+{% block content %}
+<section class="hero text-center rounded-4 p-5 mb-5">
+  <h1 class="display-5 fw-bold">Find the Python files most likely to hide bugs</h1>
+  <p class="lead col-lg-8 mx-auto">Bug Predictor combines code metrics, Git history and machine-learning predictions to rank every source file by risk, with an explanation for each score.</p>
+  <div class="d-flex justify-content-center gap-3 flex-wrap">
+    {% if user.is_authenticated %}
+      <a class="btn btn-primary btn-lg" href="{% url 'project_create' %}">New analysis</a>
+      <a class="btn btn-outline-primary btn-lg" href="{% url 'dashboard' %}">Go to dashboard</a>
+    {% else %}
+      <a class="btn btn-primary btn-lg" href="{% url 'register' %}">Get started</a>
+      <a class="btn btn-outline-primary btn-lg" href="{% url 'login' %}">Log in</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card h-100 feature-card"><div class="card-body">
+      <h2 class="h5">Code metrics</h2>
+      <p class="mb-0 text-muted">Lines of code, cyclomatic complexity, maintainability index and function counts for every file.</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 feature-card"><div class="card-body">
+      <h2 class="h5">Git history</h2>
+      <p class="mb-0 text-muted">Commits, churn, authors, file age and bug-fix commits show how a file evolves.</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 feature-card"><div class="card-body">
+      <h2 class="h5">Explained risk</h2>
+      <p class="mb-0 text-muted">Each prediction lists the factors that pushed the score up, so you know where to look first.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

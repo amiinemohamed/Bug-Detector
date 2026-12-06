@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bug Predictor report #{{ analysis.pk }}</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 8pt; color: #666; } }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #222; }
+    h1 { font-size: 18pt; margin: 0 0 4pt; }
+    h2 { font-size: 12pt; margin: 16pt 0 6pt; border-bottom: 1px solid #ccc; padding-bottom: 2pt; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #e3e3e3; padding: 3pt 4pt; text-align: left; vertical-align: top; }
+    th { background: #f4f6f8; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: #666; }
+    .badge { display: inline-block; padding: 1pt 5pt; border-radius: 3pt; color: #fff; font-weight: bold; }
+    .ELEVE { background: #dc3545; } .MOYEN { background: #e6a700; } .FAIBLE { background: #198754; }
+    .summary td { border: none; padding: 1pt 8pt 1pt 0; }
+    tr { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <h1>Bug Predictor report</h1>
+  <p class="muted">Analysis #{{ analysis.pk }} · generated {{ generated_at|date:"Y-m-d H:i" }} UTC</p>
+
+  <h2>Project</h2>
+  <table class="summary">
+    <tr><th>Name</th><td>{{ project.name }}</td></tr>
+    <tr><th>Repository</th><td>{{ project.repository_url }}</td></tr>
+    {% if project.description %}<tr><th>Description</th><td>{{ project.description }}</td></tr>{% endif %}
+  </table>
+
+  <h2>Analysis summary</h2>
+  <table class="summary">
+    <tr><th>Status</th><td>{{ analysis.get_status_display }}</td></tr>
+    <tr><th>Commits analysed</th><td>{{ analysis.n_commits|default_if_none:"–" }}</td></tr>
+    <tr><th>Files analysed</th><td>{{ analysis.n_files|default_if_none:"–" }}</td></tr>
+  </table>
+
+  <h2>Risk distribution</h2>
+  <table>
+    <tr><th>Level</th><th class="num">Files</th></tr>
+    {% for level, count in risk_counts.items %}
+      <tr><td><span class="badge {{ level }}">{{ level }}</span></td><td class="num">{{ count }}</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>High-risk files</h2>
+  {% if high_risk %}
+    <table>
+      <tr><th>File</th><th class="num">Score</th><th>Top factors</th></tr>
+      {% for prediction in high_risk %}
+        <tr>
+          <td>{{ prediction.source_file.path }}</td>
+          <td class="num">{{ prediction.score|floatformat:2 }}</td>
+          <td>{% for name, value in prediction.top_factors %}{{ name }} ({{ value|floatformat:3 }}){% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}<p class="muted">No file reached the high-risk level.</p>{% endif %}
+
+  <h2>File metrics and predictions</h2>
+  <table>
+    <tr>
+      <th>File</th><th>Level</th><th class="num">Score</th>
+      <th class="num">LOC</th><th class="num">CC mean</th><th class="num">CC max</th><th class="num">Functions</th>
+      <th class="num">MI</th><th class="num">Commits</th><th class="num">Churn</th><th class="num">Churn rel.</th>
+      <th class="num">Authors</th><th class="num">Age (d)</th><th class="num">Fixes</th>
+    </tr>
+    {% for prediction in predictions %}
+      {% with m=prediction.source_file.metrics %}
+      <tr>
+        <td>{{ prediction.source_file.path }}</td>
+        <td><span class="badge {{ prediction.level }}">{{ prediction.level }}</span></td>
+        <td class="num">{{ prediction.score|floatformat:2 }}</td>
+        <td class="num">{{ m.loc }}</td><td class="num">{{ m.cc_mean|floatformat:2 }}</td><td class="num">{{ m.cc_max }}</td>
+        <td class="num">{{ m.n_functions }}</td><td class="num">{{ m.mi|floatformat:1 }}</td><td class="num">{{ m.n_commits }}</td>
+        <td class="num">{{ m.churn }}</td><td class="num">{{ m.churn_rel|floatformat:2 }}</td><td class="num">{{ m.n_authors }}</td>
+        <td class="num">{{ m.age_days }}</td><td class="num">{{ m.n_fixes }}</td>
+      </tr>
+      <tr><td colspan="14" class="muted">Explanation: {% for name, value in prediction.top_factors %}{{ name }} {{ value|floatformat:3 }}{% if not forloop.last %} · {% endif %}{% empty %}none provided{% endfor %}</td></tr>
+      {% endwith %}
+    {% endfor %}
+  </table>
+</body>
+</html>

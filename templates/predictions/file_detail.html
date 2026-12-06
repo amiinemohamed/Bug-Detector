@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ source.path }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'analysis_detail' analysis.pk %}">Analysis #{{ analysis.pk }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">File</li>
+</ol></nav>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+  <h1 class="h4 text-break mb-0">{{ source.path }}</h1>
+  <span class="badge fs-6 text-bg-{{ prediction.badge_class }}">{{ prediction.level }} · {{ prediction.score|floatformat:2 }}</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h5">Code and history metrics</h2>
+      <table class="table table-sm mb-0">
+        <tbody>
+          <tr><th scope="row">Lines of code</th><td class="text-end">{{ metrics.loc }}</td></tr>
+          <tr><th scope="row">Cyclomatic complexity (mean)</th><td class="text-end">{{ metrics.cc_mean|floatformat:2 }}</td></tr>
+          <tr><th scope="row">Cyclomatic complexity (max)</th><td class="text-end">{{ metrics.cc_max }}</td></tr>
+          <tr><th scope="row">Functions</th><td class="text-end">{{ metrics.n_functions }}</td></tr>
+          <tr><th scope="row">Maintainability index</th><td class="text-end">{{ metrics.mi|floatformat:1 }}</td></tr>
+          <tr><th scope="row">Commits</th><td class="text-end">{{ metrics.n_commits }}</td></tr>
+          <tr><th scope="row">Churn (lines changed)</th><td class="text-end">{{ metrics.churn }}</td></tr>
+          <tr><th scope="row">Relative churn</th><td class="text-end">{{ metrics.churn_rel|floatformat:2 }}</td></tr>
+          <tr><th scope="row">Authors</th><td class="text-end">{{ metrics.n_authors }}</td></tr>
+          <tr><th scope="row">Age (days)</th><td class="text-end">{{ metrics.age_days }}</td></tr>
+          <tr><th scope="row">Bug-fix commits</th><td class="text-end">{{ metrics.n_fixes }}</td></tr>
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-4"><div class="card-body">
+      <h2 class="h5">Top three factors</h2>
+      {% if top_factors %}
+        <ol class="list-group list-group-numbered">
+          {% for name, value in top_factors %}
+            <li class="list-group-item d-flex justify-content-between align-items-start">
+              <span class="fw-semibold">{{ name }}</span>
+              <span class="font-monospace {% if value >= 0 %}text-danger{% else %}text-success{% endif %}">{{ value|floatformat:3 }}</span>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}<p class="text-muted mb-0">The engine did not provide an explanation for this file.</p>{% endif %}
+    </div></div>
+
+    <div class="card shadow-sm"><div class="card-body">
+      <h2 class="h5">SHAP explanation</h2>
+      <p class="small text-muted">Each bar is a feature's contribution to this file's score, as reported by the analysis engine. Red pushes the risk up, green pushes it down.</p>
+      {% if explanation_labels %}
+        <div class="chart-box"><canvas id="shapChart" aria-label="SHAP contributions" role="img"></canvas></div>
+      {% else %}<p class="text-muted mb-0">No contributions available.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if explanation_labels %}
+{{ explanation_labels|json_script:"shap-labels" }}
+{{ explanation_values|json_script:"shap-values" }}
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+  initShapChart(
+    JSON.parse(document.getElementById('shap-labels').textContent),
+    JSON.parse(document.getElementById('shap-values').textContent),
+    'shapChart'
+  );
+</script>
+{% endif %}
+{% endblock %}
