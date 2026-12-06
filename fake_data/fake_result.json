@@ -41,7 +41,7 @@
         "n_fixes": 1
       },
       "score": 0.27,
-      "level": "FAIBLE",
+      "level": "MOYEN",
       "explanation": [
         ["churn_rel", 0.06],
         ["n_authors", 0.04],

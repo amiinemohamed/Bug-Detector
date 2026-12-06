@@ -286,7 +286,7 @@ CI does not run the real engine on the public internet; the real-engine tests us
 - **Public repositories only.** Private repositories cannot be cloned (no credentials are accepted, by design).
 - **Every analysis clones from scratch.** Repeated analyses of the same large repository are slower than they could be.
 - **Level names are a contract.** `FAIBLE`, `MOYEN`, `ELEVE` are used by both sides; a change in the engine must be agreed with the Django side.
-- **The model is a snapshot.** Predictions reflect the nine training repositories. They are estimates of risk, not proof of bugs.
+- **The model is a snapshot.** Predictions reflect the twelve training repositories. They are estimates of risk, not proof of bugs.
 - **Web UI and API are not rate-limited.** Each analysis costs about 20 seconds of CPU on the worker.
 - **Local paths are not exposed.** `Project.local_path` exists in the database but no user interface or API uses it.
 - CDN assets (Bootstrap, Chart.js) load without Subresource Integrity hashes.

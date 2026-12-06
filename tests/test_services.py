@@ -269,6 +269,6 @@ class QueryTests(TestCase):
         self.assertEqual(stats["total_analyses"], 1)
         self.assertEqual(stats["total_files"], 2)
         self.assertEqual(stats["high_risk_files"], 1)
-        self.assertEqual(stats["risk_counts"], {"FAIBLE": 1, "MOYEN": 0, "ELEVE": 1})
+        self.assertEqual(stats["risk_counts"], {"FAIBLE": 0, "MOYEN": 1, "ELEVE": 1})
         self.assertEqual(stats["status_totals"]["done"], 1)
         self.assertEqual(stats["dangerous_files"][0].source_file.path, "flask/app.py")
