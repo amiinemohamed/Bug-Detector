@@ -1,9 +1,31 @@
+# --- from the analysis engine ---
 __pycache__/
 *.pyc
 .pytest_cache/
 .coverage
-data/repos/
-data/*.parquet
-data/*.csv
-.venv/
 data/
+data/repos/
+
+# --- Python / virtualenvs ---
+*.py[cod]
+.venv/
+venv/
+
+# --- Secrets and local state ---
+.env
+db.sqlite3
+*.log
+
+# --- Build and tooling output ---
+staticfiles/
+media/
+coverage.xml
+htmlcov/
+.ruff_cache/
+
+# --- Editors and OS ---
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store

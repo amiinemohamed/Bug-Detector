@@ -1,0 +1,10 @@
+[run]
+source = apps, config
+omit =
+    */migrations/*
+    */tests/*
+
+[report]
+show_missing = True
+skip_covered = False
+fail_under = 70
