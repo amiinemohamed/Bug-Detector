@@ -26,8 +26,10 @@ from apps.predictions.services import (
     validate_result,
 )
 from core.metrics import FEATURES
+from core.ml.predictor import RiskPredictor
+from core.ml.registry import ModelRegistry
 
-from .helpers import make_git_repo, make_project, make_user
+from .helpers import load_fake_result, make_git_repo, make_project, make_user
 
 PUBLIC_IP = "140.82.121.4"
 
@@ -136,6 +138,31 @@ class RealAdapterTests(TestCase):
         self.assertEqual(list(self.root.iterdir()), [])
 
 
+class RiskThresholdTests(TestCase):
+    """The level rule lives in the engine (core/ml/predictor.py); these pin it and its artefact."""
+
+    def setUp(self):
+        self.predictor = RiskPredictor()
+        self.thr = self.predictor.threshold
+
+    def test_threshold_comes_from_the_trained_artefact(self):
+        # Mohamed Amine's retrain: F1-optimal threshold of the selected model (grouped CV, train only).
+        self.assertEqual(ModelRegistry.get().artefact["threshold"], 0.3063)
+        self.assertEqual(self.thr, 0.3063)
+
+    def test_level_boundaries(self):
+        p = self.predictor
+        self.assertEqual(p.level(self.thr), "ELEVE")
+        self.assertEqual(p.level(self.thr - 1e-9), "MOYEN")
+        self.assertEqual(p.level(self.thr / 2), "MOYEN")
+        self.assertEqual(p.level(self.thr / 2 - 1e-9), "FAIBLE")
+
+    def test_demo_fixture_levels_follow_the_engine_rule(self):
+        for item in load_fake_result()["files"]:
+            with self.subTest(path=item["path"]):
+                self.assertEqual(item["level"], self.predictor.level(item["score"]))
+
+
 class RealEngineIntegrationTests(TestCase):
     """Runs the real engine entry point on a controlled Git repository."""
 
@@ -159,6 +186,7 @@ class RealEngineIntegrationTests(TestCase):
             self.assertEqual(set(item["metrics"]), set(FEATURES))
             self.assertLessEqual(len(item["explanation"]), 3)
             self.assertTrue(all(name in FEATURES for name, _ in item["explanation"]))
+            self.assertEqual(item["level"], RiskPredictor().level(item["score"]))
 
     def test_full_pipeline_persists_engine_predictions(self):
         # Stands in for the URL check (tested above) so the engine can read the local repository.
