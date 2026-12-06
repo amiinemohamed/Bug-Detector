@@ -1,0 +1,37 @@
+# Test run only. Does not read the developer's .env: pass --env-file .env.test (see README, "Testing").
+services:
+  # Separate, throwaway Postgres: the dev database volume keeps its own password and data.
+  test-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bug_predictor
+      POSTGRES_USER: bug_predictor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.test}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bug_predictor -d bug_predictor"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  test:
+    build: .
+    image: bug-predictor:local
+    environment:
+      POSTGRES_HOST: test-db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.test}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      # Explicit: Django tests use the mock engine; RealAnalysisService is tested with override_settings.
+      ANALYSIS_SERVICE_CLASS: apps.predictions.services.MockAnalysisService
+    depends_on:
+      test-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # shortcut: dev requirements are installed on each run (pinned, seconds); bake them into a test image when runs get slow
+    command: >
+      sh -c "pip install --user -q -r requirements-dev.txt &&
+             python -m coverage run manage.py test tests --noinput --verbosity 2 &&
+             python -m coverage report &&
+             python -m pytest tests/unit -q"
