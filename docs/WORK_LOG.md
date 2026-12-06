@@ -51,5 +51,43 @@ The 11 model features are exactly the contract keys:
 
 ## 4. Dataset and results
 
-_(filled in below as experiments finish)_
+### 4.1 Data
+- Repos (9): click, flask, httpx, itsdangerous, jinja, requests, rich, scrapy, werkzeug. `black` was dropped:
+  its dataset build did not finish in the time available.
+- 4 snapshots per repo, horizon 365 days. 4,010 rows (train 2,956 from snapshots 2-4, test 1,054 = newest snapshot).
+- Positive rate: 23 % train, 37 % test. **F1 depends on this rate, so it must be stated next to the F1 in the report.**
+
+### 4.2 Choice of the prediction horizon (experiment, 8 repos at that time)
+| Horizon | Test F1 (best) | Test ROC-AUC | Positive rate train/test |
+|---|---|---|---|
+| 180 days | 0.682 (naive Bayes), others 0.53-0.61 | ~0.81 | 0.19 / 0.36 |
+| 365 days | 0.726 (logistic regression) | ~0.80 | 0.24 / 0.44 |
+
+A longer window gives more positives and more stable results (CV ROC-AUC 0.53-0.61 at 180 d vs 0.71-0.74 at 365 d), so 365 days was kept.
+
+### 4.3 Final model comparison (9 repos, `ml_models/model_comparison.md`)
+| Model | CV F1 | CV ROC-AUC | Test F1 | Test ROC-AUC | Precision | Recall |
+|---|---|---|---|---|---|---|
+| logistic_regression | 0.515 | 0.756 | 0.676 | 0.796 | 0.573 | 0.824 |
+| random_forest | 0.503 | 0.742 | 0.640 | 0.816 | 0.684 | 0.602 |
+| xgboost | 0.503 | 0.735 | 0.612 | 0.808 | 0.667 | 0.566 |
+| naive_bayes | 0.544 | 0.739 | 0.659 | 0.806 | 0.662 | 0.656 |
+
+Best model by grouped-CV ROC-AUC: **logistic regression** (confusion matrix on test: TN 421, FP 241, FN 69, TP 323).
+
+**Targets (BNF-02):** ROC-AUC >= 0.75 is reached (0.796). **F1 >= 0.70 is NOT reached on the final run (0.676).**
+It reached 0.726 in the 8-repo experiment, so the result is sensitive to the repo set. The report must say this honestly
+(threshold chosen on training data only, no tuning on the test set).
+Note: the simple linear model beats the tree models, probably because the data is small and the features are few.
+
+### 4.4 Timing (BNF-01 / CT-12)
+`AnalysisService.run` on `requests` (6,497 commits, 37 .py files): **10 s**. The 1,000-file case is still to be timed.
+Dataset building is the slow part (scrapy, 4 snapshots: ~3 min).
+
+### 4.5 Tests
+28 unit tests pass (mining, SZZ window, renames, metrics vs Radon, no-leakage, factory, trainer temporal split,
+registry singleton, predictor, service contract). Coverage % still to be measured.
+
+## 5. Open items
+- Time `AnalysisService.run` on a ~1,000-file repo (CT-12); measure coverage; try to reach F1 >= 0.70 (more repos, `black`).
 
