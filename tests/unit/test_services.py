@@ -32,3 +32,12 @@ def test_fake_result_json_has_same_shape_as_engine(tiny_repo):
     assert set(fake) == set(real)
     assert set(fake["files"][0]) == set(real["files"][0])
     assert set(fake["files"][0]["metrics"]) == set(real["files"][0]["metrics"])
+
+
+def test_build_repo_dataset_labels_and_snapshots(tiny_repo):
+    from core.ml.dataset import build_repo_dataset
+    df = build_repo_dataset(tiny_repo, n_snapshots=2, horizon_days=30)
+    assert {"repo", "snapshot", "path", "label"} <= set(df.columns)
+    assert set(df.label) <= {0, 1}
+    # snapshot 1 cut = Apr 1 - 30d: features only from history before it
+    assert (df.n_commits >= 1).all()

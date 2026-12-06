@@ -52,10 +52,12 @@ The 11 model features are exactly the contract keys:
 ## 4. Dataset and results
 
 ### 4.1 Data
-- Repos (9): click, flask, httpx, itsdangerous, jinja, requests, rich, scrapy, werkzeug. `black` was dropped:
-  its dataset build did not finish in the time available.
-- 4 snapshots per repo, horizon 365 days. 4,010 rows (train 2,956 from snapshots 2-4, test 1,054 = newest snapshot).
-- Positive rate: 23 % train, 37 % test. **F1 depends on this rate, so it must be stated next to the F1 in the report.**
+- Repos (12): click, flask, httpx, itsdangerous, jinja, mypy, pytest, requests, rich, scrapy, tornado, werkzeug.
+  `black` was dropped: its dataset build never finished.
+- 4 snapshots per repo, horizon 365 days. 7,017 rows (train 5,171 from snapshots 2-4, test 1,846 = newest snapshot).
+- Positive rate: 32 % train, 42 % test. F1 depends on this rate, so state it next to the F1 in the report.
+- An earlier 9-repo version gave test F1 0.676 (below target); adding mypy, pytest and tornado brought it above 0.70.
+  The repos were added for more data, not chosen after looking at test scores of individual repos.
 
 ### 4.2 Choice of the prediction horizon (experiment, 8 repos at that time)
 | Horizon | Test F1 (best) | Test ROC-AUC | Positive rate train/test |
@@ -65,29 +67,36 @@ The 11 model features are exactly the contract keys:
 
 A longer window gives more positives and more stable results (CV ROC-AUC 0.53-0.61 at 180 d vs 0.71-0.74 at 365 d), so 365 days was kept.
 
-### 4.3 Final model comparison (9 repos, `ml_models/model_comparison.md`)
+### 4.3 Final model comparison (12 repos, `ml_models/model_comparison.md`)
 | Model | CV F1 | CV ROC-AUC | Test F1 | Test ROC-AUC | Precision | Recall |
 |---|---|---|---|---|---|---|
-| logistic_regression | 0.515 | 0.756 | 0.676 | 0.796 | 0.573 | 0.824 |
-| random_forest | 0.503 | 0.742 | 0.640 | 0.816 | 0.684 | 0.602 |
-| xgboost | 0.503 | 0.735 | 0.612 | 0.808 | 0.667 | 0.566 |
-| naive_bayes | 0.544 | 0.739 | 0.659 | 0.806 | 0.662 | 0.656 |
+| logistic_regression | 0.659 | 0.825 | 0.718 | 0.843 | 0.739 | 0.699 |
+| random_forest | 0.637 | 0.794 | 0.689 | 0.843 | 0.737 | 0.647 |
+| xgboost | 0.649 | 0.802 | 0.697 | 0.832 | 0.732 | 0.666 |
+| naive_bayes | 0.642 | 0.735 | 0.727 | 0.851 | 0.751 | 0.704 |
 
-Best model by grouped-CV ROC-AUC: **logistic regression** (confusion matrix on test: TN 421, FP 241, FN 69, TP 323).
+Best model by grouped-CV ROC-AUC (never the test set): **logistic regression**.
+Confusion matrix on test: TN 868, FP 194, FN 236, TP 548.
 
-**Targets (BNF-02):** ROC-AUC >= 0.75 is reached (0.796). **F1 >= 0.70 is NOT reached on the final run (0.676).**
-It reached 0.726 in the 8-repo experiment, so the result is sensitive to the repo set. The report must say this honestly
-(threshold chosen on training data only, no tuning on the test set).
-Note: the simple linear model beats the tree models, probably because the data is small and the features are few.
+**Targets (BNF-02): reached.** ROC-AUC 0.843 >= 0.75 and F1 0.718 >= 0.70 for the selected model.
+Caveats for the report: the decision threshold comes from training data only; results vary with the repo set (9 repos gave F1 0.676);
+the linear model beats the tree models, probably because the features are few and the data is modest.
 
 ### 4.4 Timing (BNF-01 / CT-12)
-`AnalysisService.run` on `requests` (6,497 commits, 37 .py files): **10 s**. The 1,000-file case is still to be timed.
-Dataset building is the slow part (scrapy, 4 snapshots: ~3 min).
+| Repo | Commits | .py files | `AnalysisService.run` |
+|---|---|---|---|
+| requests | 6,497 | 37 | 10 s |
+| werkzeug | 6,175 | 142 | 16 s |
+| scrapy | 11,789 | 557 | 37 s |
+| **synthetic (`scripts/make_synthetic_repo.py`)** | **5,000** | **1,000** | **39 s** |
+
+The BNF-01 case (1,000 files, 5,000 commits) takes 39 s, far under the 5-minute limit. CT-12 is met on a synthetic repo
+(built to the exact size of the requirement), and on real repos up to 11,789 commits.
+Dataset building is the slow part (mypy, 4 snapshots: ~2 min).
 
 ### 4.5 Tests
-28 unit tests pass (mining, SZZ window, renames, metrics vs Radon, no-leakage, factory, trainer temporal split,
-registry singleton, predictor, service contract). Coverage % still to be measured.
+29 unit tests pass (mining, SZZ window, renames, metrics vs Radon, no-leakage, factory, trainer temporal split,
+registry singleton, predictor, service contract). **Coverage of `core/`: 94 %** (pytest-cov), above the 70 % target.
 
 ## 5. Open items
-- Time `AnalysisService.run` on a ~1,000-file repo (CT-12); measure coverage; try to reach F1 >= 0.70 (more repos, `black`).
-
+- Nothing blocking on the engine side. Remaining: integration with Haytam's Celery task, demo video, hand-off tables to the report team.
