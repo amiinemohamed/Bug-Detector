@@ -12,7 +12,7 @@
      "metrics": {"loc": 640, "cc_mean": 2.9, "cc_max": 14, "n_functions": 31, "mi": 55.3,
                  "n_commits": 25, "churn": 1100, "churn_rel": 1.72, "n_authors": 6,
                  "age_days": 2800, "n_fixes": 3},
-     "score": 0.46, "level": "MOYEN",
+     "score": 0.22, "level": "MOYEN",
      "explanation": [["churn_rel", 0.09], ["n_authors", 0.05], ["loc", -0.02]]},
     {"path": "flask/globals.py",
      "metrics": {"loc": 40, "cc_mean": 1.0, "cc_max": 2, "n_functions": 2, "mi": 90.1,

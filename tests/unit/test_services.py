@@ -41,3 +41,14 @@ def test_build_repo_dataset_labels_and_snapshots(tiny_repo):
     assert set(df.label) <= {0, 1}
     # snapshot 1 cut = Apr 1 - 30d: features only from history before it
     assert (df.n_commits >= 1).all()
+
+
+def test_fake_result_levels_follow_engine_rule():
+    """Levels in the demo file must match RiskPredictor.level (ELEVE >= t, MOYEN >= t/2)."""
+    root = Path(__file__).resolve().parents[2]
+    t = json.loads((root / "ml_models" / "metrics.json").read_text())
+    best = t["models"][t["best_model"]]["cv_grouped"]["threshold"]
+    fake = json.loads((root / "fake_result.json").read_text())
+    for f in fake["files"]:
+        expected = "ELEVE" if f["score"] >= best else "MOYEN" if f["score"] >= best / 2 else "FAIBLE"
+        assert f["level"] == expected, f["path"]
