@@ -149,8 +149,10 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 
 # Analysis engine integration: the dotted path of the class exposing run(repo_url_or_path) -> dict.
+# Tests always get the mock (they must never clone); local runs and the worker get the real engine.
 ANALYSIS_SERVICE_CLASS = os.environ.get(
-    "ANALYSIS_SERVICE_CLASS", "apps.predictions.services.MockAnalysisService"
+    "ANALYSIS_SERVICE_CLASS",
+    "apps.predictions.services.MockAnalysisService" if TESTING else "apps.predictions.services.RealAnalysisService",
 )
 FAKE_RESULT_PATH = BASE_DIR / "fake_data" / "fake_result.json"
 # Real mode: each run clones into a fresh temp dir under this path, deleted afterwards.

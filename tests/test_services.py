@@ -2,6 +2,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
 from django.test import TestCase, override_settings
 
 from apps.predictions.models import Analysis, FileMetrics, Prediction, SourceFile
@@ -13,6 +14,7 @@ from apps.predictions.services import (
     dashboard_stats,
     execute_analysis,
     get_analysis_service,
+    level_counts,
     ranked_predictions,
     save_result,
     validate_result,
@@ -30,7 +32,48 @@ class StubEngine:
         return self.result
 
 
+def _result_with_levels(levels):
+    """A valid engine result whose files carry the given (score, level) pairs."""
+    result = valid_result()
+    template = result["files"][0]
+    result["files"] = [dict(template, path=f"pkg/f{i}.py", score=s, level=lvl) for i, (s, lvl) in enumerate(levels)]
+    result["n_files"] = len(result["files"])
+    return result
+
+
+class RiskCountTests(TestCase):
+    """The summary, dashboard and file table must agree on how many files are ELEVE."""
+
+    def setUp(self):
+        self.user = make_user()
+        self.project = make_project(self.user)
+
+    def test_analysis_8_case_counts_both_eleve_files(self):
+        # Analysis #8 showed High risk = 1 while serializer.py (0.36) and timed.py (0.32) were ELEVE.
+        analysis = make_done_analysis(self.project, _result_with_levels(
+            [(0.36, "ELEVE"), (0.32, "ELEVE"), (0.20, "MOYEN"), (0.05, "FAIBLE")]))
+        counts = level_counts(ranked_predictions(analysis))
+        self.assertEqual(counts, {"FAIBLE": 1, "MOYEN": 1, "ELEVE": 2})
+        table = ranked_predictions(analysis).filter(level="ELEVE").count()
+        self.assertEqual(counts["ELEVE"], table)
+
+    def test_dashboard_and_detail_agree(self):
+        analysis = make_done_analysis(self.project, _result_with_levels(
+            [(0.9, "ELEVE"), (0.8, "ELEVE"), (0.7, "ELEVE"), (0.1, "FAIBLE")]))
+        stats = dashboard_stats(self.user)
+        self.assertEqual(stats["high_risk_files"], 3)
+        self.assertEqual(stats["risk_counts"], level_counts(ranked_predictions(analysis)))
+
+    def test_empty_analysis_counts_zero(self):
+        analysis = make_done_analysis(self.project, _result_with_levels([]))
+        self.assertEqual(level_counts(ranked_predictions(analysis)), {"FAIBLE": 0, "MOYEN": 0, "ELEVE": 0})
+
+
 class MockServiceTests(TestCase):
+    def test_test_runs_never_default_to_the_real_engine(self):
+        # Guards test isolation: the real engine clones repositories.
+        self.assertEqual(settings.ANALYSIS_SERVICE_CLASS, "apps.predictions.services.MockAnalysisService")
+
     def test_returns_fake_result(self):
         data = MockAnalysisService().run("https://example.com/repo")
         self.assertEqual(data["n_commits"], 1234)

@@ -336,7 +336,8 @@ def ranked_predictions(analysis: Analysis) -> QuerySet[Prediction]:
 
 def level_counts(predictions: QuerySet[Prediction]) -> dict[str, int]:
     counts = dict.fromkeys(Prediction.Level.values, 0)
-    for row in predictions.values("level").annotate(total=Count("id")):
+    # order_by() clears the ordering: otherwise Django adds it to GROUP BY and each file counts as its own group.
+    for row in predictions.order_by().values("level").annotate(total=Count("id")):
         counts[row["level"]] = row["total"]
     return counts
 

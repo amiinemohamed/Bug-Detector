@@ -169,13 +169,13 @@ Configuration comes only from environment variables. `.env.example` lists them a
 | `POSTGRES_HOST` (+ `POSTGRES_DB/USER/PASSWORD/PORT`) | — | PostgreSQL when set; SQLite otherwise. |
 | `CELERY_BROKER_URL` | `redis://localhost:6379/0` | Redis broker. |
 | `CELERY_TASK_ALWAYS_EAGER` | `0` | `1` runs analyses inline (no worker). Always on during tests. |
-| `ANALYSIS_SERVICE_CLASS` | `apps.predictions.services.MockAnalysisService` in code; `RealAnalysisService` in `.env.example` | Which engine adapter runs. |
+| `ANALYSIS_SERVICE_CLASS` | `RealAnalysisService` (`MockAnalysisService` under `manage.py test`) | Which engine adapter runs. |
 | `ANALYSIS_WORKDIR` | `data/repos` (inside the project) | Parent of the per-run clone directories. |
 | `ANALYSIS_TIME_LIMIT` | `1800` | Seconds before a running analysis is stopped. |
 | `BUG_PREDICTOR_MODEL` | `ml_models/best_model.joblib` | Trained model file read by the engine. |
 | `LOG_LEVEL` | `INFO` | Root log level. |
 
-Note that the code default for `ANALYSIS_SERVICE_CLASS` is still the mock, so tests and local runs without a `.env` file never clone repositories by accident. `.env.example` sets the real adapter for deployments.
+The default is the real engine for `runserver` and the Celery worker. Under `manage.py test` it is the mock, so tests never clone repositories. Setting the variable overrides either default.
 
 ## Running Django and Celery
 
@@ -261,7 +261,7 @@ Full suite in Docker (isolated test database; does not read `.env`):
 docker compose --env-file .env.test -f docker-compose.yml -f docker-compose.test.yml run --rm test
 ```
 
-Without Docker (needs `requirements-dev.txt` installed; uses the mock engine by default):
+Without Docker (needs `requirements-dev.txt` installed; the test run uses the mock engine):
 
 ```bash
 coverage run manage.py test tests --verbosity 2   # Django suite (includes the real-engine tests)
